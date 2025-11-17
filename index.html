@@ -111,37 +111,37 @@
 
     <script>
         (function(){
-            const svg = document.getElementById('gauge');
-            const ticksGroup = document.getElementById('ticks');
-            const needleG = document.querySelector('#needleWrap');
-            const needle = document.querySelector('#needle');
-            const speedEl = document.getElementById('speed');
-            const slider = document.getElementById('slider');
-            const btn = document.getElementById('rand');
-            const maxSpeed = Number(getComputedStyle(document.documentElement).getPropertyValue('--max-speed')) || 220;
+            let svg = document.getElementById('gauge');
+            let ticksGroup = document.getElementById('ticks');
+            let needleG = document.querySelector('#needleWrap');
+            let needle = document.querySelector('#needle');
+            let speedEl = document.getElementById('speed');
+            let slider = document.getElementById('slider');
+            let btn = document.getElementById('rand');
+            let maxSpeed = Number(getComputedStyle(document.documentElement).getPropertyValue('--max-speed')) || 220;
             document.getElementById('maxSpeed').textContent = maxSpeed;
 
             // gauge geometry
-            const minAngle = -120;
-            const maxAngle = 120;
+            let minAngle = -120;
+            let maxAngle = 120;
 
             // generate ticks: major every 20, minor every 10
             function createTicks(){
-                const group = ticksGroup;
-                const total = maxSpeed; // e.g., 220
-                const step = 10; // small step
+                let group = ticksGroup;
+                let total = maxSpeed; // e.g., 220
+                let step = 10; // small step
                 for(let v=0; v<=total; v+=step){
-                    const isMajor = v % 20 === 0;
-                    const ang = minAngle + (v/total) * (maxAngle - minAngle);
-                    const rad = ang * Math.PI/180;
-                    const rOuter = 170;
-                    const rInner = isMajor ? 138 : 150;
-                    const x1 = Math.cos(rad) * rInner;
-                    const y1 = Math.sin(rad) * rInner * -1;
-                    const x2 = Math.cos(rad) * rOuter;
-                    const y2 = Math.sin(rad) * rOuter * -1;
+                    let isMajor = v % 20 === 0;
+                    let ang = minAngle + (v/total) * (maxAngle - minAngle);
+                    let rad = ang * Math.PI/180;
+                    let rOuter = 170;
+                    let rInner = isMajor ? 138 : 150;
+                    let x1 = Math.cos(rad) * rInner;
+                    let y1 = Math.sin(rad) * rInner * -1;
+                    let x2 = Math.cos(rad) * rOuter;
+                    let y2 = Math.sin(rad) * rOuter * -1;
 
-                    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+                    let line = document.createElementNS('http://www.w3.org/2000/svg','line');
                     line.setAttribute('x1', x1);
                     line.setAttribute('y1', y1);
                     line.setAttribute('x2', x2);
@@ -152,9 +152,9 @@
                     group.appendChild(line);
 
                     if(isMajor){
-                        const tx = Math.cos(rad) * 120;
-                        const ty = Math.sin(rad) * 120 * -1 + 6;
-                        const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+                        let tx = Math.cos(rad) * 120;
+                        let ty = Math.sin(rad) * 120 * -1 + 6;
+                        let text = document.createElementNS('http://www.w3.org/2000/svg','text');
                         text.setAttribute('x', tx);
                         text.setAttribute('y', ty);
                         text.setAttribute('text-anchor','middle');
@@ -170,19 +170,19 @@
             // animate needle to a value 0..maxSpeed (smooth tween)
             let anim = null;
             function toAngle(speed){
-                const ratio = Math.max(0, Math.min(1, speed / maxSpeed));
+                let ratio = Math.max(0, Math.min(1, speed / maxSpeed));
                 return minAngle + ratio * (maxAngle - minAngle);
             }
 
             function animateTo(targetSpeed, duration=600){
                 if(anim) cancelAnimationFrame(anim.frame);
-                const start = performance.now();
-                const from = Number(speedEl.textContent) || 0;
-                const delta = targetSpeed - from;
+                let start = performance.now();
+                let from = Number(speedEl.textContent) || 0;
+                let delta = targetSpeed - from;
                 function step(ts){
-                    const t = Math.min(1, (ts - start) / duration);
-                    const ease = (--t)*t*t+1; // easeOutCubic
-                    const cur = Math.round(from + delta * ease);
+                    let t = Math.min(1, (ts - start) / duration);
+                    let ease = (--t)*t*t+1; // easeOutCubic
+                    let cur = Math.round(from + delta * ease);
                     updateNeedle(cur);
                     if(ease < 1) anim = {frame: requestAnimationFrame(step)};
                 }
@@ -190,14 +190,15 @@
             }
 
             function updateNeedle(value){
-                const a = toAngle(value);
+                console.log(value);
+                let a = toAngle(value);
                 needleG.setAttribute('transform', `rotate(${a}) translate(0,0)`);
                 speedEl.textContent = Math.round(value);
             }
 
             // slider control
             slider.addEventListener('input', (e)=>{
-                const v = Number(e.target.value);
+                let v = Number(e.target.value);
                 animateTo(v, 120);
             });
 
@@ -208,7 +209,7 @@
                 demoRunning=true; btn.textContent='Stop';
                 (function loop(){
                     if(!demoRunning) return;
-                    const target = Math.round(Math.random()*maxSpeed);
+                    let target = Math.round(Math.random()*maxSpeed);
                     slider.value = target;
                     animateTo(target, 900 + Math.random()*800);
                     setTimeout(loop, 1200 + Math.random()*1600);
