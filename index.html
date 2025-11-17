@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Kilometer Speedometer</title>
+<style>
+    :root{
+        --size: 380px;
+        --dial-bg: #0f1724;
+        --accent: #11a37f;
+        --needle-color: #e33;
+        --glass: rgba(255,255,255,0.06);
+    }
+
+    html,body{
+        height:100%;
+        margin:0;
+        display:grid;
+        place-items:center;
+        font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;
+        background: linear-gradient(180deg,#071021 0%, #0b1220 100%);
+        color:#fff;
+    }
+
+    .speedometer{
+        width:var(--size);
+        height:calc(var(--size)/1.1);
+        position:relative;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+    }
+
+    /* Dial container: semicircle look */
+    .dial{
+        width:100%;
+        height:100%;
+        border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+        position:relative;
+        overflow:hidden;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.6), inset 0 -8px 18px rgba(0,0,0,0.5);
+        background:
+            radial-gradient(circle at 50% 70%, rgba(255,255,255,0.02) 0 20%, transparent 40%),
+            linear-gradient(180deg, rgba(255,255,255,0.02), transparent 40%),
+            var(--dial-bg);
+    }
+
+    /* Colored arc (green-yellow-red) */
+    .dial::before{
+        content:"";
+        position:absolute;
+        inset:0;
+        transform: rotate(-120deg);
+        background:
+            conic-gradient(from 0deg,
+                #12b886 0 40deg,
+                #ffda3c 40deg 120deg,
+                #ff5c5c 120deg 240deg,
+                transparent 240deg 360deg
+            );
+        opacity:0.95;
+        mix-blend-mode:screen;
+        mask: linear-gradient(#000 0 80%, transparent 100%);
+    }
+
+    /* Tick marks using repeating-conic-gradient */
+    .ticks{
+        position:absolute;
+        inset:0;
+        transform: rotate(-120deg);
+        background:
+            radial-gradient(circle at 50% 100%, transparent 60%, rgba(0,0,0,0.35) 61% 100%),
+            repeating-conic-gradient(from 0deg, rgba(255,255,255,0.9) 0.2deg 0.6deg, transparent 0.6deg 2deg);
+        mask: linear-gradient(#000 0 80%, transparent 100%);
+        opacity:0.85;
+        pointer-events:none;
+    }
+
+    /* Center hub and needle */
+    .hub{
+        position:absolute;
+        left:50%;
+        bottom:10%;
+        width:28px;
+        height:28px;
+        transform:translateX(-50%);
+        background: radial-gradient(circle at 35% 30%, #fff 0 6%, #bbb 8%, #444 40%, #111 100%);
+        border-radius:50%;
+        z-index:5;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.6), inset 0 -4px 8px rgba(255,255,255,0.04);
+    }
+
+    .needle{
+        position:absolute;
+        left:50%;
+        bottom:12%;
+        width:6px;
+        height:46%;
+        transform-origin: 50% 90%;
+        transform: rotate(-120deg);
+        background:
+            linear-gradient(180deg, #fff 0%, var(--needle-color) 45%, rgba(0,0,0,0.12) 80%);
+        border-radius:6px 6px 2px 2px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.6);
+        z-index:4;
+        animation: sweep 4s ease-in-out infinite alternate;
+    }
+
+    .needle::after{
+        content:"";
+        position:absolute;
+        left:50%;
+        top:6%;
+        transform:translateX(-50%);
+        width:18px;
+        height:18px;
+        border-radius:50%;
+        background: rgba(255,255,255,0.07);
+    }
+
+    @keyframes sweep{
+        0% { transform: rotate(-120deg); }
+        60% { transform: rotate(100deg); } /* slightly past to feel dynamic */
+        100% { transform: rotate(120deg); }
+    }
+
+    /* Speed readout */
+    .readout{
+        position:absolute;
+        left:50%;
+        bottom:6%;
+        transform:translateX(-50%);
+        width:46%;
+        height:44px;
+        background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+        border-radius:8px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        flex-direction:row;
+        gap:12px;
+        z-index:6;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.6), inset 0 2px 6px rgba(255,255,255,0.02);
+        font-weight:700;
+        letter-spacing:0.6px;
+    }
+
+    .speed{
+        font-size:22px;
+        min-width:56px;
+        text-align:right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .unit{
+        opacity:0.7;
+        font-size:13px;
+        transform:translateY(2px);
+    }
+
+    /* Small tick labels at 0, 60, 120, 180, 220 */
+    .labels{
+        position:absolute;
+        left:50%;
+        bottom:48%;
+        transform:translateX(-50%) rotate(-120deg);
+        width:100%;
+        height:100%;
+        pointer-events:none;
+        z-index:3;
+    }
+    .labels span{
+        position:absolute;
+        left:50%;
+        bottom:10px;
+        transform-origin: 0 0;
+        color: rgba(255,255,255,0.85);
+        font-size:12px;
+        font-weight:600;
+        text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+    /* place a few key labels by rotating their container */
+    .lbl-0  { transform: translateX(-50%) rotate(0deg) translateY(-140px) rotate(0deg); }
+    .lbl-40 { transform: translateX(-50%) rotate(40deg) translateY(-140px) rotate(-40deg); }
+    .lbl-80 { transform: translateX(-50%) rotate(80deg) translateY(-140px) rotate(-80deg); }
+    .lbl-120{ transform: translateX(-50%) rotate(120deg) translateY(-140px) rotate(-120deg); }
+    .lbl-160{ transform: translateX(-50%) rotate(160deg) translateY(-140px) rotate(-160deg); }
+    .lbl-200{ transform: translateX(-50%) rotate(200deg) translateY(-140px) rotate(-200deg); }
+
+    /* responsive scaling */
+    @media (max-width:420px){
+        :root{ --size:320px; }
+        .speed{ font-size:18px; }
+    }
+
+</style>
+</head>
+<body>
+    <div class="speedometer" aria-hidden="false">
+        <div class="dial">
+            <div class="ticks"></div>
+
+            <div class="labels" aria-hidden="true">
+                <span class="lbl-0">0</span>
+                <span class="lbl-40">40</span>
+                <span class="lbl-80">80</span>
+                <span class="lbl-120">120</span>
+                <span class="lbl-160">160</span>
+                <span class="lbl-200">200</span>
+            </div>
+
+            <div class="needle" id="needle" role="presentation"></div>
+            <div class="hub"></div>
+
+            <div class="readout" aria-hidden="false">
+                <div class="speed" id="speed">0</div>
+                <div class="unit">km/h</div>
+            </div>
+        </div>
+    </div>
+
+<script>
+/*
+ Minimal JS: sync numeric readout with the CSS-animated needle.
+ It reads the computed transform matrix each frame and maps rotation to km/h.
+*/
+(function(){
+    const needle = document.getElementById('needle');
+    const speedEl = document.getElementById('speed');
+    const maxSpeed = 220;
+    const minAngle = -120;
+    const maxAngle = 120;
+
+    function getRotationDeg(el){
+        const st = window.getComputedStyle(el);
+        const tr = st.transform || st.webkitTransform;
+        if(!tr || tr === 'none') return 0;
+        const values = tr.split('(')[1].split(')')[0].split(',');
+        const a = parseFloat(values[0]);
+        const b = parseFloat(values[1]);
+        const angle = Math.round(Math.atan2(b, a) * (180/Math.PI));
+        return angle;
+    }
+
+    function update(){
+        const angle = getRotationDeg(needle);
+        const clamped = Math.max(minAngle, Math.min(maxAngle, angle));
+        const ratio = (clamped - minAngle) / (maxAngle - minAngle);
+        const kph = Math.round(ratio * maxSpeed);
+        speedEl.textContent = kph;
+        requestAnimationFrame(update);
+    }
+
+    requestAnimationFrame(update);
+})();
+</script>
+</body>
+</html>
