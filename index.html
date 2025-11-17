@@ -1,259 +1,225 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Kilometer Speedometer</title>
-<style>
-    :root{
-        --size: 380px;
-        --dial-bg: #0f1724;
-        --accent: #11a37f;
-        --needle-color: #e33;
-        --glass: rgba(255,255,255,0.06);
-    }
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Velocímetro (km/h)</title>
+    <style>
+        :root{
+            --width: 420px;
+            --bg-1: #071426;
+            --bg-2: #0b1930;
+            --glass: rgba(255,255,255,0.04);
+            --accent: #2ee6b8;
+            --accent-2: #ffd26b;
+            --danger: #ff6b6b;
+            --max-speed: 220;
+        }
 
-    html,body{
-        height:100%;
-        margin:0;
-        display:grid;
-        place-items:center;
-        font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;
-        background: linear-gradient(180deg,#071021 0%, #0b1220 100%);
-        color:#fff;
-    }
+        html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;color:#e8f0ff}
+        body{display:grid;place-items:center;background:radial-gradient(1200px 600px at 10% 10%, rgba(48,62,99,0.35), transparent 8%), linear-gradient(180deg,var(--bg-1), var(--bg-2));}
 
-    .speedometer{
-        width:var(--size);
-        height:calc(var(--size)/1.1);
-        position:relative;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-    }
+        .container{width:var(--width);max-width:92vw}
+        .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:18px;padding:22px;box-shadow:0 12px 40px rgba(2,6,23,0.6);}
 
-    /* Dial container: semicircle look */
-    .dial{
-        width:100%;
-        height:100%;
-        border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-        position:relative;
-        overflow:hidden;
-        box-shadow: 0 8px 30px rgba(0,0,0,0.6), inset 0 -8px 18px rgba(0,0,0,0.5);
-        background:
-            radial-gradient(circle at 50% 70%, rgba(255,255,255,0.02) 0 20%, transparent 40%),
-            linear-gradient(180deg, rgba(255,255,255,0.02), transparent 40%),
-            var(--dial-bg);
-    }
+        .gauge-wrap{position:relative;height:240px;display:flex;align-items:center;justify-content:center}
 
-    /* Colored arc (green-yellow-red) */
-    .dial::before{
-        content:"";
-        position:absolute;
-        inset:0;
-        transform: rotate(-120deg);
-        background:
-            conic-gradient(from 0deg,
-                #12b886 0 40deg,
-                #ffda3c 40deg 120deg,
-                #ff5c5c 120deg 240deg,
-                transparent 240deg 360deg
-            );
-        opacity:0.95;
-        mix-blend-mode:screen;
-        mask: linear-gradient(#000 0 80%, transparent 100%);
-    }
+        svg{width:100%;height:100%;overflow:visible}
 
-    /* Tick marks using repeating-conic-gradient */
-    .ticks{
-        position:absolute;
-        inset:0;
-        transform: rotate(-120deg);
-        background:
-            radial-gradient(circle at 50% 100%, transparent 60%, rgba(0,0,0,0.35) 61% 100%),
-            repeating-conic-gradient(from 0deg, rgba(255,255,255,0.9) 0.2deg 0.6deg, transparent 0.6deg 2deg);
-        mask: linear-gradient(#000 0 80%, transparent 100%);
-        opacity:0.85;
-        pointer-events:none;
-    }
+        /* readout */
+        .readout{position:relative;margin-top:8px;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.04));box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+        .digital{font-weight:800;font-size:28px;font-variant-numeric:tabular-nums;color:#fff}
+        .unit{font-size:12px;opacity:0.75;margin-left:8px}
 
-    /* Center hub and needle */
-    .hub{
-        position:absolute;
-        left:50%;
-        bottom:10%;
-        width:28px;
-        height:28px;
-        transform:translateX(-50%);
-        background: radial-gradient(circle at 35% 30%, #fff 0 6%, #bbb 8%, #444 40%, #111 100%);
-        border-radius:50%;
-        z-index:5;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.6), inset 0 -4px 8px rgba(255,255,255,0.04);
-    }
+        .controls{display:flex;gap:12px;align-items:center;margin-top:12px}
+        .slider{flex:1}
+        input[type="range"]{width:100%}
+        .btn{background:linear-gradient(180deg,var(--accent), #17b08d);border:none;padding:8px 12px;border-radius:8px;color:#012;cursor:pointer;font-weight:700}
 
-    .needle{
-        position:absolute;
-        left:50%;
-        bottom:12%;
-        width:6px;
-        height:46%;
-        transform-origin: 50% 90%;
-        transform: rotate(-120deg);
-        background:
-            linear-gradient(180deg, #fff 0%, var(--needle-color) 45%, rgba(0,0,0,0.12) 80%);
-        border-radius:6px 6px 2px 2px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.6);
-        z-index:4;
-        animation: sweep 4s ease-in-out infinite alternate;
-    }
+        /* center hub */
+        .hub{filter:drop-shadow(0 6px 14px rgba(2,8,23,0.6));}
 
-    .needle::after{
-        content:"";
-        position:absolute;
-        left:50%;
-        top:6%;
-        transform:translateX(-50%);
-        width:18px;
-        height:18px;
-        border-radius:50%;
-        background: rgba(255,255,255,0.07);
-    }
+        /* minor styling for tick labels */
+        .tick-label{fill:#e6f1ff; font-size:11px; font-weight:700}
 
-    @keyframes sweep{
-        0% { transform: rotate(-120deg); }
-        60% { transform: rotate(100deg); } /* slightly past to feel dynamic */
-        100% { transform: rotate(120deg); }
-    }
+        /* small caption */
+        .caption{font-size:13px;color:rgba(255,255,255,0.7);margin-top:8px;text-align:center}
 
-    /* Speed readout */
-    .readout{
-        position:absolute;
-        left:50%;
-        bottom:6%;
-        transform:translateX(-50%);
-        width:46%;
-        height:44px;
-        background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
-        border-radius:8px;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        flex-direction:row;
-        gap:12px;
-        z-index:6;
-        box-shadow: 0 4px 14px rgba(0,0,0,0.6), inset 0 2px 6px rgba(255,255,255,0.02);
-        font-weight:700;
-        letter-spacing:0.6px;
-    }
-
-    .speed{
-        font-size:22px;
-        min-width:56px;
-        text-align:right;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .unit{
-        opacity:0.7;
-        font-size:13px;
-        transform:translateY(2px);
-    }
-
-    /* Small tick labels at 0, 60, 120, 180, 220 */
-    .labels{
-        position:absolute;
-        left:50%;
-        bottom:48%;
-        transform:translateX(-50%) rotate(-120deg);
-        width:100%;
-        height:100%;
-        pointer-events:none;
-        z-index:3;
-    }
-    .labels span{
-        position:absolute;
-        left:50%;
-        bottom:10px;
-        transform-origin: 0 0;
-        color: rgba(255,255,255,0.85);
-        font-size:12px;
-        font-weight:600;
-        text-shadow: 0 2px 6px rgba(0,0,0,0.6);
-    }
-    /* place a few key labels by rotating their container */
-    .lbl-0  { transform: translateX(-50%) rotate(0deg) translateY(-140px) rotate(0deg); }
-    .lbl-40 { transform: translateX(-50%) rotate(40deg) translateY(-140px) rotate(-40deg); }
-    .lbl-80 { transform: translateX(-50%) rotate(80deg) translateY(-140px) rotate(-80deg); }
-    .lbl-120{ transform: translateX(-50%) rotate(120deg) translateY(-140px) rotate(-120deg); }
-    .lbl-160{ transform: translateX(-50%) rotate(160deg) translateY(-140px) rotate(-160deg); }
-    .lbl-200{ transform: translateX(-50%) rotate(200deg) translateY(-140px) rotate(-200deg); }
-
-    /* responsive scaling */
-    @media (max-width:420px){
-        :root{ --size:320px; }
-        .speed{ font-size:18px; }
-    }
-
-</style>
+        @media (max-width:420px){:root{--width:340px}.digital{font-size:22px}}
+    </style>
 </head>
 <body>
-    <div class="speedometer" aria-hidden="false">
-        <div class="dial">
-            <div class="ticks"></div>
+    <div class="container">
+        <div class="card">
+            <div class="gauge-wrap">
+                <svg id="gauge" viewBox="0 0 420 240" role="img" aria-label="Velocímetro">
+                    <!-- colored arc background -->
+                    <defs>
+                        <linearGradient id="gradArc" x1="0%" x2="100%">
+                            <stop offset="0%" stop-color="#2ee6b8" />
+                            <stop offset="45%" stop-color="#ffd26b" />
+                            <stop offset="100%" stop-color="#ff6b6b" />
+                        </linearGradient>
+                        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                            <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+                            <feMerge>
+                                <feMergeNode in="coloredBlur"/>
+                                <feMergeNode in="SourceGraphic"/>
+                            </feMerge>
+                        </filter>
+                    </defs>
 
-            <div class="labels" aria-hidden="true">
-                <span class="lbl-0">0</span>
-                <span class="lbl-40">40</span>
-                <span class="lbl-80">80</span>
-                <span class="lbl-120">120</span>
-                <span class="lbl-160">160</span>
-                <span class="lbl-200">200</span>
+                    <!-- outer arc (visual only) -->
+                    <g transform="translate(210,220)">
+                        <path d="M -180 0 A 180 180 0 0 1 180 0" fill="none" stroke="#06223a" stroke-width="36" stroke-linecap="round" />
+                        <path id="colorArc" d="M -170 0 A 170 170 0 0 1 170 0" fill="none" stroke="url(#gradArc)" stroke-width="20" stroke-linecap="round" filter="url(#glow)" />
+
+                        <!-- ticks group (populated by JS) -->
+                        <g id="ticks"></g>
+
+                        <!-- needle (rotated around 0,0) -->
+                        <g id="needleWrap" transform="rotate(-120)">
+                            <g id="needle" transform="rotate(0)">
+                                <rect x="-4" y="-160" width="8" height="160" rx="4" fill="#fff" style="fill:rgba(255,255,255,0.95);opacity:0.95;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.5))" />
+                                <rect x="-2" y="-140" width="4" height="120" rx="2" fill="#ff6b6b" style="opacity:0.95"/>
+                            </g>
+                        </g>
+
+                        <!-- center hub -->
+                        <circle class="hub" cx="0" cy="0" r="16" fill="white" opacity="0.95" />
+                        <circle cx="0" cy="0" r="10" fill="#0b1220" />
+                    </g>
+                </svg>
             </div>
 
-            <div class="needle" id="needle" role="presentation"></div>
-            <div class="hub"></div>
-
-            <div class="readout" aria-hidden="false">
-                <div class="speed" id="speed">0</div>
-                <div class="unit">km/h</div>
+            <div class="readout">
+                <div style="display:flex;align-items:baseline">
+                    <div class="digital" id="speed">0</div>
+                    <div class="unit">km/h</div>
+                </div>
+                <div style="opacity:0.8;font-weight:600">Máx: <strong id="maxSpeed">220</strong></div>
             </div>
+
+            <div class="controls">
+                <input id="slider" class="slider" type="range" min="0" max="220" value="0">
+                <button id="rand" class="btn">Demo</button>
+            </div>
+
+            <div class="caption">Velocímetro estilizado — controla la aguja con el deslizador</div>
         </div>
     </div>
 
-<script>
-/*
- Minimal JS: sync numeric readout with the CSS-animated needle.
- It reads the computed transform matrix each frame and maps rotation to km/h.
-*/
-(function(){
-    const needle = document.getElementById('needle');
-    const speedEl = document.getElementById('speed');
-    const maxSpeed = 220;
-    const minAngle = -120;
-    const maxAngle = 120;
+    <script>
+        (function(){
+            const svg = document.getElementById('gauge');
+            const ticksGroup = document.getElementById('ticks');
+            const needleG = document.querySelector('#needleWrap');
+            const needle = document.querySelector('#needle');
+            const speedEl = document.getElementById('speed');
+            const slider = document.getElementById('slider');
+            const btn = document.getElementById('rand');
+            const maxSpeed = Number(getComputedStyle(document.documentElement).getPropertyValue('--max-speed')) || 220;
+            document.getElementById('maxSpeed').textContent = maxSpeed;
 
-    function getRotationDeg(el){
-        const st = window.getComputedStyle(el);
-        const tr = st.transform || st.webkitTransform;
-        if(!tr || tr === 'none') return 0;
-        const values = tr.split('(')[1].split(')')[0].split(',');
-        const a = parseFloat(values[0]);
-        const b = parseFloat(values[1]);
-        const angle = Math.round(Math.atan2(b, a) * (180/Math.PI));
-        return angle;
-    }
+            // gauge geometry
+            const minAngle = -120;
+            const maxAngle = 120;
 
-    function update(){
-        const angle = getRotationDeg(needle);
-        const clamped = Math.max(minAngle, Math.min(maxAngle, angle));
-        const ratio = (clamped - minAngle) / (maxAngle - minAngle);
-        const kph = Math.round(ratio * maxSpeed);
-        speedEl.textContent = kph;
-        requestAnimationFrame(update);
-    }
+            // generate ticks: major every 20, minor every 10
+            function createTicks(){
+                const group = ticksGroup;
+                const total = maxSpeed; // e.g., 220
+                const step = 10; // small step
+                for(let v=0; v<=total; v+=step){
+                    const isMajor = v % 20 === 0;
+                    const ang = minAngle + (v/total) * (maxAngle - minAngle);
+                    const rad = ang * Math.PI/180;
+                    const rOuter = 170;
+                    const rInner = isMajor ? 138 : 150;
+                    const x1 = Math.cos(rad) * rInner;
+                    const y1 = Math.sin(rad) * rInner * -1;
+                    const x2 = Math.cos(rad) * rOuter;
+                    const y2 = Math.sin(rad) * rOuter * -1;
 
-    requestAnimationFrame(update);
-})();
-</script>
+                    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+                    line.setAttribute('x1', x1);
+                    line.setAttribute('y1', y1);
+                    line.setAttribute('x2', x2);
+                    line.setAttribute('y2', y2);
+                    line.setAttribute('stroke', isMajor ? '#e9f6f0' : 'rgba(255,255,255,0.12)');
+                    line.setAttribute('stroke-width', isMajor ? 3 : 1.5);
+                    line.setAttribute('stroke-linecap','round');
+                    group.appendChild(line);
+
+                    if(isMajor){
+                        const tx = Math.cos(rad) * 120;
+                        const ty = Math.sin(rad) * 120 * -1 + 6;
+                        const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+                        text.setAttribute('x', tx);
+                        text.setAttribute('y', ty);
+                        text.setAttribute('text-anchor','middle');
+                        text.setAttribute('class','tick-label');
+                        text.textContent = v;
+                        group.appendChild(text);
+                    }
+                }
+            }
+
+            createTicks();
+
+            // animate needle to a value 0..maxSpeed (smooth tween)
+            let anim = null;
+            function toAngle(speed){
+                const ratio = Math.max(0, Math.min(1, speed / maxSpeed));
+                return minAngle + ratio * (maxAngle - minAngle);
+            }
+
+            function animateTo(targetSpeed, duration=600){
+                if(anim) cancelAnimationFrame(anim.frame);
+                const start = performance.now();
+                const from = Number(speedEl.textContent) || 0;
+                const delta = targetSpeed - from;
+                function step(ts){
+                    const t = Math.min(1, (ts - start) / duration);
+                    const ease = (--t)*t*t+1; // easeOutCubic
+                    const cur = Math.round(from + delta * ease);
+                    updateNeedle(cur);
+                    if(ease < 1) anim = {frame: requestAnimationFrame(step)};
+                }
+                anim = {frame: requestAnimationFrame(step)};
+            }
+
+            function updateNeedle(value){
+                const a = toAngle(value);
+                needleG.setAttribute('transform', `rotate(${a}) translate(0,0)`);
+                speedEl.textContent = Math.round(value);
+            }
+
+            // slider control
+            slider.addEventListener('input', (e)=>{
+                const v = Number(e.target.value);
+                animateTo(v, 120);
+            });
+
+            // demo button: random sequences
+            let demoRunning = false;
+            btn.addEventListener('click', ()=>{
+                if(demoRunning){ demoRunning=false; btn.textContent='Demo'; return; }
+                demoRunning=true; btn.textContent='Stop';
+                (function loop(){
+                    if(!demoRunning) return;
+                    const target = Math.round(Math.random()*maxSpeed);
+                    slider.value = target;
+                    animateTo(target, 900 + Math.random()*800);
+                    setTimeout(loop, 1200 + Math.random()*1600);
+                })();
+            });
+
+            // initial intro animation
+            setTimeout(()=>{ animateTo(0, 600); }, 300);
+            setTimeout(()=>{ animateTo(80, 900); slider.value=80; }, 900);
+            setTimeout(()=>{ animateTo(0, 900); slider.value=0; }, 2400);
+        })();
+    </script>
 </body>
 </html>
